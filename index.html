@@ -1,0 +1,1856 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E0F11">
+<meta name="color-scheme" content="dark">
+<title>Flashcards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0E0F11; --superficie: #17191C; --superficie-2: #202328; --nav: #141619;
+    --lateral: #111316; --lateral-borda: #1E2125;
+    --borda: #2A2E34; --borda-suave: #22252A; --borda-forte: #3A3F47;
+    --texto: #F2F3F5; --texto-2: #C9CDD3; --suave: #9BA1AA; --apagado: #6B717A;
+    --destaque: #FF6A3D; --destaque-hover: #FF7D55; --destaque-tinta: #1B0D06; --destaque-fundo: #2A1A13;
+    --ok: #4CC38A; --ok-fundo: rgba(76, 195, 138, .1); --desce: #FF8A63; --erro: #E5484D;
+    --veu: rgba(0, 0, 0, .6);
+    --fonte: Barlow, "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    --fonte-titulo: "Barlow Condensed", "Arial Narrow", Barlow, system-ui, sans-serif;
+    --fonte-mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+    --raio: 16px; --raio-p: 12px;
+    --altura-nav: 72px;
+    --seguro-baixo: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--texto); font: 16px/1.45 var(--fonte);
+         -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  h1, h2, h3, h4, p { margin: 0; }
+  input, select, textarea, button { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  a { color: var(--texto); }
+  :focus-visible { outline: 2px solid var(--destaque); outline-offset: 2px; }
+  svg { flex: none; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .num-fonte { font-family: var(--fonte-titulo); font-variant-numeric: tabular-nums; }
+
+  /* ---------- campos e botões ---------- */
+  label, .rotulo-campo { display: block; font-size: .8125rem; font-weight: 600; color: var(--suave); margin-bottom: 6px; }
+  input, select, textarea { width: 100%; min-height: 48px; padding: 0 14px; border-radius: var(--raio-p);
+         border: 1px solid var(--borda); background: var(--superficie-2); color: var(--texto); font-size: 16px; }
+  input::placeholder, textarea::placeholder { color: var(--apagado); }
+  textarea { padding: 12px 14px; resize: vertical; line-height: 1.45; }
+  .campo { margin-bottom: 14px; }
+  .campos-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+
+  .botao { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px;
+           padding: 0 18px; border-radius: 14px; border: 1px solid var(--borda); background: transparent;
+           color: var(--texto); font-weight: 600; font-size: 15px; text-decoration: none; }
+  .botao:disabled { opacity: .5; cursor: default; }
+  .primario { background: var(--destaque); border-color: var(--destaque); color: var(--destaque-tinta);
+              font-family: var(--fonte-titulo); font-size: 20px; font-weight: 700; letter-spacing: .01em; }
+  .primario:hover { background: var(--destaque-hover); }
+  .grande { width: 100%; min-height: 56px; border-radius: var(--raio); font-size: 22px; }
+  .botao.largo { width: 100%; min-height: 56px; border-radius: var(--raio); }
+  .botao.perigo { color: var(--erro); border-color: var(--erro); }
+  .icone { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 22px; border: 0;
+           background: transparent; color: var(--suave); display: inline-grid; place-items: center; }
+  .icone:hover { color: var(--texto); background: var(--superficie-2); }
+  .icone:disabled { opacity: .35; cursor: default; }
+
+  .sobretitulo { font-size: .8125rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--suave); }
+  .cartao { background: var(--superficie); border: 1px solid var(--borda); border-radius: 20px; }
+  .vazio { color: var(--suave); text-align: center; padding: 28px 16px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+  .dica { font-size: 14px; color: var(--suave); }
+  .grupo-titulo { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 24px 4px 10px; }
+  .grupo-titulo span { font-weight: 600; letter-spacing: 0; text-transform: none; }
+
+  .busca { position: relative; margin: 0; }
+  .busca svg { position: absolute; left: 14px; top: 15px; color: var(--suave); pointer-events: none; }
+  .busca input { padding-left: 42px; }
+
+  .resumo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 8px; }
+  .stat { padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; border-radius: var(--raio);
+          background: var(--superficie); border: 1px solid var(--borda); min-width: 0; }
+  .stat span { font-size: 13px; color: var(--suave); }
+  .stat b { font-family: var(--fonte-titulo); font-size: 30px; font-weight: 700; line-height: 1.05;
+            font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  .selo { flex: none; padding: 4px 10px; border-radius: 12px; border: 1px solid var(--borda-forte); color: var(--texto-2);
+          font-family: var(--fonte-titulo); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .selo.feita { border-color: var(--ok); color: var(--ok); background: var(--ok-fundo); }
+
+  /* Texto de cartão em Markdown simples (frente e verso) */
+  .texto-cartao { overflow-wrap: anywhere; }
+  .texto-cartao code { font-family: var(--fonte-mono); font-size: .9em; background: var(--superficie-2);
+                       border: 1px solid var(--borda-suave); border-radius: 6px; padding: 1px 5px; }
+  .texto-cartao pre { font-family: var(--fonte-mono); font-size: 14px; line-height: 1.5; text-align: left;
+                      background: var(--superficie-2); border: 1px solid var(--borda-suave); border-radius: var(--raio-p);
+                      padding: 12px 14px; margin: 8px 0; overflow-x: auto; white-space: pre; overflow-wrap: normal; }
+  .texto-cartao pre code { background: none; border: 0; padding: 0; font-size: inherit; }
+
+  /* ---------- login ---------- */
+  .login { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; }
+  .login-caixa { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 24px; }
+  .marca { display: flex; align-items: center; gap: 12px; }
+  .marca-icone { width: 44px; height: 44px; border-radius: 12px; background: var(--destaque); color: var(--destaque-tinta);
+                 display: grid; place-items: center; }
+  .marca-nome { font-family: var(--fonte-titulo); font-size: 32px; font-weight: 700; line-height: 1; }
+  .login form { padding: 20px; }
+  .login h2 { font-family: var(--fonte-titulo); font-size: 26px; margin-bottom: 16px; }
+  .ou { display: flex; align-items: center; gap: 12px; color: var(--suave); font-size: .875rem; margin: 18px 0; }
+  .ou::before, .ou::after { content: ""; flex: 1; border-top: 1px solid var(--borda); }
+  #entrar-google { width: 100%; }
+
+  /* ---------- estrutura do app ---------- */
+  .conteudo { max-width: 640px; margin: 0 auto;
+              padding: 0 16px calc(var(--altura-nav) + var(--seguro-baixo) + 24px); }
+  .pagina-topo { display: flex; flex-direction: column; gap: 14px; padding: 24px 0 16px; }
+  .pagina-topo h1, .titulo-pagina { font-family: var(--fonte-titulo); font-size: 34px; font-weight: 700; line-height: 1; }
+  .topo-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr)); height: calc(var(--altura-nav) + var(--seguro-baixo));
+            padding-bottom: var(--seguro-baixo); background: var(--nav); border-top: 1px solid var(--borda-suave); }
+  .tabbar .marca { display: none; }
+  .nav-botao { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+               background: transparent; border: 0; color: var(--suave); font-size: 12px; font-weight: 600; padding: 0; }
+  .nav-botao .pilula { display: grid; place-items: center; width: 52px; height: 30px; border-radius: 15px; }
+  .nav-botao[aria-current="page"] { color: var(--destaque); font-weight: 700; }
+  .nav-botao[aria-current="page"] .pilula { background: var(--destaque-fundo); }
+
+  .conta, .menu-ancora { position: relative; flex: none; }
+  .avatar { width: 44px; height: 44px; border-radius: 22px; background: var(--superficie-2); border: 1px solid var(--borda);
+            font-weight: 700; font-size: 15px; }
+  .menu-conta { position: absolute; right: 0; top: 52px; z-index: 30; width: 240px; padding: 12px;
+                display: flex; flex-direction: column; gap: 10px; background: var(--superficie-2); border: 1px solid var(--borda);
+                border-radius: var(--raio); box-shadow: 0 12px 32px rgba(0,0,0,.5); }
+  .menu-conta small { color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* ---------- diálogos ---------- */
+  .dialogo { width: min(560px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 20px; color: var(--texto); }
+  .dialogo::backdrop { background: var(--veu); }
+  .dialogo form { display: flex; flex-direction: column; gap: 12px; }
+  .dialogo .campo { margin-bottom: 0; }
+  .dialogo h2 { font-family: var(--fonte-titulo); font-size: 26px; font-weight: 700; line-height: 1.1; }
+  .dialogo textarea { min-height: 96px; }
+  .erro-dialogo { color: var(--erro); font-size: 14px; }
+  .aviso-dialogo { color: var(--desce); font-size: 14px; }
+  .dialogo-acoes { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
+  .dialogo-acoes .esquerda { margin-right: auto; display: flex; gap: 10px; flex-wrap: wrap; }
+
+  /* ---------- estudar ---------- */
+  .lista-perfis { display: flex; flex-direction: column; gap: 12px; }
+  .perfil-card { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .perfil-cabeca { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .perfil-cabeca h2 { font-family: var(--fonte-titulo); font-size: 26px; font-weight: 700; line-height: 1.1;
+                      min-width: 0; overflow-wrap: anywhere; }
+  .perfil-cabeca .icone { margin: -10px -10px -10px 0; }
+  .contagens { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .contagem { display: flex; flex-direction: column; gap: 0; }
+  .contagem b { font-family: var(--fonte-titulo); font-size: 28px; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .contagem span { font-size: 13px; color: var(--suave); }
+  .contagem.zero b { color: var(--apagado); }
+  .perfil-acoes { display: flex; flex-direction: column; gap: 10px; }
+  .em-dia { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; border-radius: var(--raio);
+            color: var(--ok); background: var(--ok-fundo); font-weight: 600; }
+  .arquivados { margin-top: 20px; }
+  .arquivados summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; padding: 0 4px; list-style: none; }
+  .arquivados summary::-webkit-details-marker { display: none; }
+  .lista-simples { list-style: none; margin: 8px 0 0; padding: 0 16px; }
+  .lista-simples li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; }
+  .lista-simples li + li { border-top: 1px solid var(--borda-suave); }
+
+  /* ---------- sessão de estudo ---------- */
+  .topo-sessao { display: flex; align-items: center; gap: 8px; padding: 16px 0 12px; }
+  .topo-sessao .titulo { flex: 1; min-width: 0; }
+  .topo-sessao h1 { font-family: var(--fonte-titulo); font-size: 26px; font-weight: 700; line-height: 1.1;
+                    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .restantes { font-family: var(--fonte-titulo); font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums;
+               color: var(--texto-2); white-space: nowrap; }
+  .cartao-estudo { padding: 24px 20px; min-height: 42vh; display: flex; flex-direction: column; gap: 16px; }
+  .cartao-estudo .frente { font-size: 22px; line-height: 1.35; text-align: center; margin: auto 0; }
+  .cartao-estudo.revelado .frente { margin: 0; }
+  .cartao-estudo .verso { font-size: 18px; border-top: 1px solid var(--borda); padding-top: 16px; }
+  .acoes-estudo { position: sticky; bottom: calc(var(--altura-nav) + var(--seguro-baixo) + 8px); margin-top: 12px;
+                  padding-top: 8px; background: var(--bg); }
+  .respostas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .resposta { flex-direction: column; gap: 0; min-height: 64px; padding: 0 4px; border-radius: var(--raio); }
+  .resposta small { font-family: var(--fonte-titulo); font-size: 15px; font-weight: 600; color: var(--suave); font-variant-numeric: tabular-nums; }
+  .resposta.primario { font-size: 20px; }
+  .resposta.primario small { color: var(--destaque-tinta); }
+  .resposta.errei { color: var(--desce); }
+  .fim-sessao { padding: 40px 20px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+  .fim-sessao .selo-ok { width: 72px; height: 72px; border-radius: 36px; display: grid; place-items: center;
+                         color: var(--ok); background: var(--ok-fundo); border: 1px solid var(--ok); }
+  .fim-sessao h2 { font-family: var(--fonte-titulo); font-size: 30px; font-weight: 700; }
+  .fim-sessao .botao { margin-top: 8px; min-width: 220px; }
+
+  /* ---------- cartões ---------- */
+  .acoes-topo { display: flex; gap: 10px; flex-wrap: wrap; }
+  .acoes-topo .botao { flex: 1; }
+  .filtros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .filtros select { padding: 0 8px; font-size: 16px; }
+  .lista-cartoes { list-style: none; margin: 0; padding: 0 4px; }
+  .lista-cartoes li + li { border-top: 1px solid var(--borda-suave); }
+  .linha-cartao { width: 100%; min-height: 56px; display: flex; flex-direction: column; justify-content: center; gap: 2px;
+                  padding: 10px 12px; background: transparent; border: 0; text-align: left; }
+  .linha-cartao .frente { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .linha-cartao .meta { font-size: 13px; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .linha-cartao .meta .marca-estado { color: var(--texto-2); font-weight: 600; }
+  .linha-cartao .meta .suspenso { color: var(--desce); }
+
+  /* ---------- importação ---------- */
+  .previa-importacao { font-size: 15px; }
+  .previa-importacao b { font-family: var(--fonte-titulo); font-size: 18px; font-variant-numeric: tabular-nums; }
+  .erros-importacao { list-style: none; margin: 0; padding: 0; max-height: 140px; overflow: auto; font-size: 13px; color: var(--desce); }
+
+  /* ---------- progresso ---------- */
+  .barras-cat { list-style: none; margin: 0; padding: 6px 16px; }
+  .barras-cat li { padding: 12px 0; display: flex; flex-direction: column; gap: 4px; }
+  .barras-cat li + li { border-top: 1px solid var(--borda-suave); }
+  .barras-cat .nome { font-weight: 600; }
+  .barras-cat .numeros { font-size: 14px; color: var(--suave); }
+
+  #aviso { position: fixed; left: 50%; bottom: calc(var(--altura-nav) + var(--seguro-baixo) + 16px); z-index: 40;
+           transform: translate(-50%, 30px); opacity: 0; pointer-events: none;
+           background: var(--ok); color: var(--bg); font-weight: 600; padding: 12px 18px; border-radius: 12px;
+           transition: transform .25s, opacity .25s; max-width: calc(100% - 32px); box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+  #aviso.visivel { transform: translate(-50%, 0); opacity: 1; }
+  #aviso.erro { background: var(--erro); color: var(--texto); }
+
+  /* ---------- desktop / tablet ---------- */
+  @media (min-width: 960px) {
+    #tela-app { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+    #tela-app[hidden] { display: none !important; }
+    .tabbar { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 4px;
+              padding: 24px 16px; background: var(--lateral); border-top: 0; border-right: 1px solid var(--lateral-borda); }
+    .tabbar .marca { display: flex; padding: 0 8px; margin-bottom: 24px; }
+    .tabbar .marca-icone { width: 36px; height: 36px; border-radius: 10px; }
+    .tabbar .marca-nome { font-size: 24px; }
+    .nav-botao { flex-direction: row; justify-content: flex-start; gap: 12px;
+                 height: 44px; padding: 0 12px; border-radius: var(--raio-p); font-size: 15px; color: var(--texto-2); }
+    .nav-botao .pilula { width: auto; height: auto; background: none !important; }
+    .nav-botao:hover { background: var(--superficie); }
+    .nav-botao[aria-current="page"] { background: var(--destaque-fundo); }
+    .conteudo { max-width: 1120px; padding: 12px 40px 48px; margin: 0; width: 100%; }
+    .lista-perfis { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+    .sessao { max-width: 720px; }
+    .acoes-estudo { bottom: 16px; }
+    .topo-cartoes { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 24px; row-gap: 14px; }
+    .topo-cartoes .acoes-topo { justify-self: end; }
+    .topo-cartoes .acoes-topo .botao { flex: none; }
+    .topo-cartoes .busca, .topo-cartoes .filtros { grid-column: span 1; }
+    .lista-cartoes-caixa, .lista-progresso { max-width: 760px; }
+    .resumo { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    #aviso { bottom: 32px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <!-- ============ LOGIN ============ -->
+  <section id="tela-login" class="login" hidden>
+    <div class="login-caixa">
+      <div class="marca">
+        <span class="marca-icone"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="14" height="12" rx="2"/><path d="M7 4h12a2 2 0 0 1 2 2v10"/></svg></span>
+        <span class="marca-nome">Flashcards</span>
+      </div>
+      <form id="form-login" class="cartao">
+        <h2>Entrar</h2>
+        <div class="campo">
+          <label for="email">E-mail</label>
+          <input id="email" type="email" autocomplete="email" required>
+        </div>
+        <div class="campo">
+          <label for="senha">Senha</label>
+          <input id="senha" type="password" minlength="6" autocomplete="current-password" required>
+        </div>
+        <button class="botao primario grande" type="submit">Entrar</button>
+        <div class="ou">ou</div>
+        <button id="entrar-google" class="botao" type="button">Entrar com Google</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ============ APP ============ -->
+  <section id="tela-app" hidden>
+    <nav class="tabbar" aria-label="Principal">
+      <div class="marca">
+        <span class="marca-icone"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="14" height="12" rx="2"/><path d="M7 4h12a2 2 0 0 1 2 2v10"/></svg></span>
+        <span class="marca-nome">Flashcards</span>
+      </div>
+      <button class="nav-botao" data-aba="estudar" type="button">
+        <span class="pilula"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="14" height="12" rx="2"/><path d="M7 4h12a2 2 0 0 1 2 2v10"/></svg></span>Estudar</button>
+      <button class="nav-botao" data-aba="cartoes" type="button">
+        <span class="pilula"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></span>Cartões</button>
+      <button class="nav-botao" data-aba="progresso" type="button">
+        <span class="pilula"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span>Progresso</button>
+    </nav>
+
+    <div class="conteudo">
+      <!-- Estudar -->
+      <section id="aba-estudar" class="aba">
+        <div id="estudar-inicio">
+          <header class="pagina-topo">
+            <div class="topo-linha">
+              <h1>Estudar</h1>
+              <div class="conta">
+                <button id="avatar" class="avatar" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Conta"></button>
+                <div id="menu-conta" class="menu-conta" hidden>
+                  <small id="usuario"></small>
+                  <button id="sair" class="botao" type="button">Sair</button>
+                </div>
+              </div>
+            </div>
+          </header>
+          <div id="estudar-corpo"></div>
+        </div>
+        <div id="estudar-sessao" class="sessao" hidden></div>
+      </section>
+
+      <!-- Cartões -->
+      <section id="aba-cartoes" class="aba" hidden>
+        <header class="pagina-topo topo-cartoes">
+          <h1>Cartões</h1>
+          <div class="acoes-topo">
+            <button id="abrir-importar" class="botao" type="button">Importar</button>
+            <button id="novo-cartao" class="botao primario" type="button">Adicionar cartão</button>
+          </div>
+          <div class="busca">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <input id="busca-cartoes" type="search" placeholder="Buscar na frente ou no verso" aria-label="Buscar cartão">
+          </div>
+          <div class="filtros">
+            <select id="filtro-perfil" aria-label="Perfil"></select>
+            <select id="filtro-tag" aria-label="Tag"></select>
+            <select id="filtro-estado" aria-label="Estado">
+              <option value="">Todos os estados</option>
+              <option value="novo">Novos</option>
+              <option value="aprendendo">Aprendendo</option>
+              <option value="revisao">Revisão</option>
+              <option value="suspenso">Suspensos</option>
+              <option value="muitos-erros">Muitos erros</option>
+            </select>
+          </div>
+        </header>
+        <div id="lista-cartoes" class="lista-cartoes-caixa"></div>
+      </section>
+
+      <!-- Progresso -->
+      <section id="aba-progresso" class="aba" hidden>
+        <header class="pagina-topo">
+          <h1>Progresso</h1>
+        </header>
+        <div id="resumo-progresso" class="resumo"></div>
+        <h2 class="sobretitulo grupo-titulo">Por perfil</h2>
+        <div id="lista-progresso" class="lista-progresso"></div>
+      </section>
+    </div>
+
+    <!-- Opções do perfil -->
+    <dialog id="dialogo-perfil" class="cartao dialogo" aria-labelledby="titulo-perfil">
+      <form method="dialog" novalidate>
+        <h2 id="titulo-perfil">Novo perfil</h2>
+        <div class="campos-2">
+          <div class="campo">
+            <label for="perfil-nome">Nome</label>
+            <input id="perfil-nome" maxlength="60" autocomplete="off">
+          </div>
+          <div class="campo">
+            <label for="perfil-idioma">Idioma (opcional)</label>
+            <input id="perfil-idioma" placeholder="en-US" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="campo">
+            <label for="perfil-novos">Novos por dia</label>
+            <input id="perfil-novos" type="number" inputmode="numeric" min="0" max="9999">
+          </div>
+          <div class="campo">
+            <label for="perfil-revisoes">Revisões por dia</label>
+            <input id="perfil-revisoes" type="number" inputmode="numeric" min="0" max="9999">
+          </div>
+          <div class="campo">
+            <label for="perfil-retencao">Retenção desejada (%)</label>
+            <input id="perfil-retencao" type="number" inputmode="numeric" min="70" max="99">
+          </div>
+          <div class="campo">
+            <label for="perfil-intervalo">Intervalo máximo (dias)</label>
+            <input id="perfil-intervalo" type="number" inputmode="numeric" min="1" max="36500">
+          </div>
+          <div class="campo">
+            <label for="perfil-passos">Passos de aprendizado</label>
+            <input id="perfil-passos" placeholder="1m 10m" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="campo">
+            <label for="perfil-repassos">Passos ao errar</label>
+            <input id="perfil-repassos" placeholder="10m" autocomplete="off" spellcheck="false">
+          </div>
+        </div>
+        <p id="erro-perfil" class="erro-dialogo" role="alert" hidden></p>
+        <div class="dialogo-acoes">
+          <div class="esquerda">
+            <button id="arquivar-perfil" class="botao" type="button" hidden>Arquivar</button>
+            <button id="apagar-perfil" class="botao perigo" type="button" hidden>Apagar</button>
+          </div>
+          <button class="botao" type="button" data-fechar>Cancelar</button>
+          <button id="salvar-perfil" class="botao primario" type="submit">Salvar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Editor de cartão -->
+    <dialog id="dialogo-cartao" class="cartao dialogo" aria-labelledby="titulo-cartao">
+      <form method="dialog" novalidate>
+        <h2 id="titulo-cartao">Novo cartão</h2>
+        <div class="campo">
+          <label for="cartao-perfil">Perfil</label>
+          <select id="cartao-perfil"></select>
+        </div>
+        <div class="campo">
+          <label for="cartao-frente">Frente</label>
+          <textarea id="cartao-frente" rows="3" maxlength="10000"></textarea>
+          <p id="duplicado-cartao" class="aviso-dialogo" hidden>Já existe um cartão com essa frente neste perfil.</p>
+        </div>
+        <div class="campo">
+          <label for="cartao-verso">Verso</label>
+          <textarea id="cartao-verso" rows="5" maxlength="10000"></textarea>
+        </div>
+        <div class="campo">
+          <label for="cartao-tags">Tags (separadas por espaço)</label>
+          <input id="cartao-tags" autocomplete="off" spellcheck="false" autocapitalize="none">
+        </div>
+        <p class="dica">Aceita **negrito**, *itálico*, `código` e blocos de código entre ```.</p>
+        <p id="erro-cartao" class="erro-dialogo" role="alert" hidden></p>
+        <div class="dialogo-acoes">
+          <div class="esquerda">
+            <button id="suspender-cartao" class="botao" type="button" hidden>Suspender</button>
+            <button id="apagar-cartao" class="botao perigo" type="button" hidden>Apagar</button>
+          </div>
+          <button class="botao" type="button" data-fechar>Cancelar</button>
+          <button id="salvar-cartao" class="botao primario" type="submit">Salvar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Importar -->
+    <dialog id="dialogo-importar" class="cartao dialogo" aria-labelledby="titulo-importar">
+      <form method="dialog" novalidate>
+        <h2 id="titulo-importar">Importar cartões</h2>
+        <p class="dica">Arquivo de texto no formato do Anki: uma linha por cartão, frente e verso separados (tab por padrão), com cabeçalhos opcionais como <code>#separator:tab</code> e <code>#tags:...</code>.</p>
+        <div class="campo">
+          <label for="importar-perfil">Perfil de destino</label>
+          <select id="importar-perfil"></select>
+        </div>
+        <div class="campo">
+          <label for="importar-arquivo">Arquivo</label>
+          <input id="importar-arquivo" type="file" accept=".txt,.csv,.tsv,text/plain,text/csv">
+        </div>
+        <div class="campo">
+          <label for="importar-texto">Ou cole o texto</label>
+          <textarea id="importar-texto" rows="5" spellcheck="false"></textarea>
+        </div>
+        <p id="previa-importacao" class="previa-importacao" aria-live="polite"></p>
+        <ul id="erros-importacao" class="erros-importacao"></ul>
+        <p id="erro-importar" class="erro-dialogo" role="alert" hidden></p>
+        <div class="dialogo-acoes">
+          <button class="botao" type="button" data-fechar>Cancelar</button>
+          <button id="confirmar-importar" class="botao primario" type="submit" disabled>Importar</button>
+        </div>
+      </form>
+    </dialog>
+  </section>
+</main>
+
+<div id="aviso" role="status"></div>
+
+<script type="module">
+  import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+  import { DefaultScheduler } from 'https://cdn.jsdelivr.net/npm/ts-fsrs@6.0.1/+esm';
+
+  // ================================================================
+  //  CONFIGURAÇÃO — mesmo projeto Supabase do gym, account e MyEnglish, schema "flashcards"
+  // ================================================================
+  const SUPABASE_URL = 'https://aqymnknfwjiyhqzwyuas.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_Io1jQve-Tf8JA0BTiyxOwg_j2C1McYY';   // chave "publishable" (pública por design)
+  const SCHEMA = 'flashcards';
+  const FSRS_VERSAO = '6.0.1';   // ts-fsrs, modelo FSRS-6 (ver CLAUDE.md)
+  // ================================================================
+
+  const $ = (seletor) => document.querySelector(seletor);
+  const $$ = (seletor) => document.querySelectorAll(seletor);
+
+  const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, { db: { schema: SCHEMA } });
+
+  // ---------- utilidades ----------
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function isoLocal(d) {
+    const c = new Date(d);
+    c.setMinutes(c.getMinutes() - c.getTimezoneOffset());
+    return c.toISOString().slice(0, 10);
+  }
+  const hoje = () => isoLocal(new Date());
+  const dataDeIso = (iso) => { const [a, m, d] = iso.split('-').map(Number); return new Date(a, m - 1, d); };
+  const normalizar = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+
+  // Dia de estudo: vai da hora de virada (4h) até a mesma hora do dia seguinte, no fuso do aparelho
+  function inicioDoDia(agora, horaVirada = 4) {
+    const d = new Date(agora);
+    d.setHours(horaVirada, 0, 0, 0);
+    if (new Date(agora) < d) d.setDate(d.getDate() - 1);
+    return d;
+  }
+  function fimDoDia(agora, horaVirada = 4) {
+    const d = inicioDoDia(agora, horaVirada);
+    d.setDate(d.getDate() + 1);
+    return d;
+  }
+  const diaDeEstudo = (instante, horaVirada = 4) => isoLocal(inicioDoDia(new Date(instante), horaVirada));
+
+  // Chave para detectar frente duplicada: sem acento, minúscula, sem marcas de Markdown e com espaços colapsados
+  const chaveFrente = (texto) => normalizar(texto).replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim();
+
+  // Markdown simples: **negrito**, *itálico*/_itálico_, `código`, blocos ``` e quebras de linha.
+  // Tudo passa por esc() antes; dentro dos blocos de código nada é processado.
+  function markdown(texto) {
+    const t = String(texto ?? '').replace(/\r\n?/g, '\n');
+    const bloco = /(^|\n)```[^\n`]*\n([\s\S]*?)\n```[ \t]*(?=\n|$)/g;
+    let html = '';
+    let ultimo = 0;
+    let m;
+    while ((m = bloco.exec(t))) {
+      html += emLinha(t.slice(ultimo, m.index)) + `<pre><code>${esc(m[2])}</code></pre>`;
+      ultimo = bloco.lastIndex;
+      if (t[ultimo] === '\n') ultimo++;   // a quebra logo depois do bloco não vira <br>
+    }
+    return html + emLinha(t.slice(ultimo));
+  }
+  function emLinha(s) {
+    const codigos = [];
+    let h = esc(s).replace(/`([^`\n]+)`/g, (_, c) => `\u0000${codigos.push(c) - 1}\u0000`);
+    h = h.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*([^*\n]+)\*/g, '<em>$1</em>')
+      .replace(/(^|[^\p{L}\p{N}_])_([^_\n]+)_(?![\p{L}\p{N}_])/gu, '$1<em>$2</em>')
+      .replace(/\n/g, '<br>');
+    return h.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codigos[Number(i)]}</code>`);
+  }
+  // Uma linha de texto puro (lista de cartões): sem cercas e marcas de Markdown
+  const textoPuro = (s) => String(s ?? '').replace(/```[^\n]*\n?/g, ' ').replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim();
+
+  // "<1 min", "10 min", "3 h", "3 d", "2 m", "1,2 a"
+  function fmtIntervalo(de, ate) {
+    const min = (new Date(ate) - new Date(de)) / 60000;
+    if (min < 1) return '<1 min';
+    if (min < 60) return `${Math.round(min)} min`;
+    const horas = min / 60;
+    if (horas < 24) return `${Math.round(horas)} h`;
+    const dias = horas / 24;
+    if (dias < 30) return `${Math.round(dias)} d`;
+    if (dias < 365) return `${Math.round(dias / 30)} m`;
+    return `${(dias / 365).toFixed(1).replace('.', ',')} a`;
+  }
+
+  // "1m 10m" -> ['1m', '10m']; formato inválido -> null
+  function lerPassos(texto) {
+    const passos = String(texto ?? '').trim().split(/\s+/).filter(Boolean);
+    return passos.every((p) => /^[0-9]+[mhd]$/.test(p)) ? passos : null;
+  }
+  // "Semana-3, rotina" -> ['semana-3', 'rotina']
+  const lerTags = (texto) => [...new Set(String(texto ?? '').toLowerCase().split(/[\s,]+/).filter(Boolean))];
+
+  // Dias seguidos com pelo menos uma resposta, terminando hoje ou ontem (dias de estudo)
+  function sequencia(diasComResposta, hojeEstudo) {
+    const cursor = dataDeIso(hojeEstudo);
+    if (!diasComResposta.has(isoLocal(cursor))) cursor.setDate(cursor.getDate() - 1);
+    let n = 0;
+    while (diasComResposta.has(isoLocal(cursor))) { n++; cursor.setDate(cursor.getDate() - 1); }
+    return n;
+  }
+
+  // O PostgREST devolve no máximo 1000 linhas por vez: busca em páginas
+  async function buscarTudo(montarConsulta) {
+    const tamanho = 1000;
+    let todas = [];
+    for (let de = 0; ; de += tamanho) {
+      const { data, error } = await montarConsulta().range(de, de + tamanho - 1);
+      if (error) return { data: null, error };
+      todas = todas.concat(data);
+      if (data.length < tamanho) return { data: todas, error: null };
+    }
+  }
+
+  const svg = (d, extra = '') =>
+    `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
+  const ICONE = {
+    voltar: svg('<path d="M15 6l-6 6 6 6"/>', 'stroke-width="2.4"'),
+    ajustes: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
+    mais: svg('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>', 'stroke-width="2.6"'),
+    check: svg('<path d="M5 12l5 5 9-10"/>', 'stroke-width="2.8"'),
+    checkG: '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>',
+  };
+
+  let timerAviso;
+  function aviso(msg, erro = false) {
+    const t = $('#aviso');
+    t.textContent = msg;
+    t.className = erro ? 'erro visivel' : 'visivel';
+    clearTimeout(timerAviso);
+    timerAviso = setTimeout(() => { t.className = ''; }, 3500);
+  }
+
+  // Botão de ação perigosa: o primeiro toque pede confirmação, o segundo (em até 4 s) executa
+  function confirmarNoSegundoToque(botao, textoConfirmar) {
+    if (botao.dataset.confirmando === '1') { delete botao.dataset.confirmando; return true; }
+    botao.dataset.textoOriginal = botao.textContent;
+    botao.dataset.confirmando = '1';
+    botao.textContent = textoConfirmar;
+    setTimeout(() => restaurarBotao(botao), 4000);
+    return false;
+  }
+  function restaurarBotao(botao) {
+    if (botao.dataset.textoOriginal) botao.textContent = botao.dataset.textoOriginal;
+    delete botao.dataset.confirmando;
+  }
+
+  function mostrarErroDialogo(id, msg) {
+    const p = $(id);
+    p.textContent = msg ?? '';
+    p.hidden = !msg;
+  }
+  const dialogoAberto = () => Boolean(document.querySelector('dialog[open]'));
+
+  // Diálogos: Enter num campo aciona a ação primária (o botão submit, que tem o próprio click);
+  // o submit em si é cancelado para o diálogo não fechar sozinho. "Cancelar" só fecha.
+  $$('.dialogo form').forEach((form) => form.addEventListener('submit', (e) => e.preventDefault()));
+  $$('[data-fechar]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
+
+  // ---------- autenticação ----------
+  // Não há "Criar conta": o banco é pessoal e as contas são criadas pelo painel do Supabase
+  $('#form-login').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = $('#email').value.trim();
+    const password = $('#senha').value;
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) aviso('Não foi possível entrar: ' + error.message, true);
+  });
+
+  // Redireciona para o Google; na volta o supabase-js lê a sessão da URL e dispara onAuthStateChange
+  $('#entrar-google').addEventListener('click', async () => {
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: location.origin + location.pathname },
+    });
+    if (error) aviso('Não foi possível entrar com Google: ' + error.message, true);
+  });
+
+  $('#sair').addEventListener('click', () => {
+    fecharMenuConta();
+    supabase.auth.signOut();
+  });
+
+  function fecharMenuConta() {
+    $('#menu-conta').hidden = true;
+    $('#avatar').setAttribute('aria-expanded', 'false');
+  }
+  $('#avatar').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const abrir = $('#menu-conta').hidden;
+    $('#menu-conta').hidden = !abrir;
+    $('#avatar').setAttribute('aria-expanded', String(abrir));
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.conta')) fecharMenuConta();
+    if (!e.target.closest('.menu-ancora')) fecharMenuSessao();
+  });
+
+  let usuarioAtual = null;
+  // setTimeout evita chamar o Supabase de dentro do callback (recomendação da documentação)
+  supabase.auth.onAuthStateChange((_evento, session) => {
+    setTimeout(() => mostrarTela(session), 0);
+  });
+
+  // Zera todo o estado do módulo (troca de usuário ou saída)
+  function limparEstado() {
+    perfis = [];
+    estadoUsuario = { day_starts_at: 4, last_profile_id: null };
+    contagens = new Map();
+    tagsPorPerfil = new Map();
+    tagEscolhida = new Map();
+    todosCartoes = [];
+    cartoesCarregados = false;
+    filtroCartoes = { busca: '', perfil: '', tag: '', estado: '' };
+    sessao = null;
+    chavesImportacao = new Map();
+    $$('dialog[open]').forEach((d) => d.close());   // um diálogo modal aberto deixaria a tela de login inerte
+    $('#busca-cartoes').value = '';
+    $('#filtro-estado').value = '';
+    $('#estudar-corpo').innerHTML = '';
+    $('#estudar-sessao').innerHTML = '';
+    $('#estudar-sessao').hidden = true;
+    $('#estudar-inicio').hidden = false;
+    $('#lista-cartoes').innerHTML = '';
+    $('#resumo-progresso').innerHTML = '';
+    $('#lista-progresso').innerHTML = '';
+  }
+
+  async function mostrarTela(session) {
+    const logado = Boolean(session);
+    $('#tela-login').hidden = logado;
+    $('#tela-app').hidden = !logado;
+    if (!logado) {
+      usuarioAtual = null;
+      limparEstado();
+      return;
+    }
+    if (usuarioAtual === session.user.id) return;   // ex.: renovação de token
+
+    usuarioAtual = session.user.id;
+    limparEstado();
+    const email = session.user.email ?? '';
+    $('#usuario').textContent = email;
+    $('#avatar').textContent = (email[0] ?? '?').toUpperCase();
+    abrirAba('estudar');
+    await Promise.all([carregarPerfis(), carregarEstadoUsuario()]);
+    if (usuarioAtual !== session.user.id) return;
+    await carregarEstudar();
+  }
+
+  // Ao voltar para o app (ex.: depois de estudar em outro aparelho), busca os números de novo
+  document.addEventListener('visibilitychange', async () => {
+    if (document.visibilityState !== 'visible' || !usuarioAtual) return;
+    if (sessao) return recarregarFila();
+    if (!$('#aba-estudar').hidden) carregarEstudar();
+    if (!$('#aba-progresso').hidden) carregarProgresso();
+  });
+
+  // ---------- abas ----------
+  $$('[data-aba]').forEach((b) => b.addEventListener('click', () => abrirAba(b.dataset.aba)));
+
+  function abrirAba(nome) {
+    $$('.nav-botao').forEach((b) => {
+      if (b.dataset.aba === nome) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+    $$('.aba').forEach((s) => { s.hidden = s.id !== 'aba-' + nome; });
+    window.scrollTo(0, 0);
+    if (!usuarioAtual) return;
+    if (nome === 'estudar' && !sessao) carregarEstudar();
+    if (nome === 'cartoes') carregarCartoes();
+    if (nome === 'progresso') carregarProgresso();
+  }
+
+  // ---------- perfis (banco) ----------
+  let perfis = [];
+  let estadoUsuario = { day_starts_at: 4, last_profile_id: null };
+  const perfisAtivos = () => perfis.filter((p) => !p.archived_at);
+  const perfilPorId = (id) => perfis.find((p) => p.id === id);
+  const horaVirada = () => estadoUsuario.day_starts_at ?? 4;
+
+  async function carregarPerfis() {
+    const { data, error } = await supabase.from('profiles').select('*').order('position').order('name');
+    if (error) return aviso('Não foi possível ler os perfis: ' + error.message, true);
+    perfis = data;
+  }
+
+  async function carregarEstadoUsuario() {
+    const { data, error } = await supabase.from('user_state').select('day_starts_at, last_profile_id').maybeSingle();
+    if (error) return aviso('Não foi possível ler suas preferências: ' + error.message, true);
+    if (data) estadoUsuario = data;
+  }
+
+  // Grava só last_profile_id, para não apagar outras colunas
+  async function lembrarPerfil(perfilId) {
+    if (estadoUsuario.last_profile_id === perfilId) return;
+    estadoUsuario.last_profile_id = perfilId;
+    await supabase.from('user_state').upsert({ last_profile_id: perfilId }, { onConflict: 'user_id' });
+  }
+
+  // Devolve null quando gravou ou a mensagem de erro para o diálogo
+  async function salvarPerfil(dados, id) {
+    const consulta = id
+      ? supabase.from('profiles').update(dados).eq('id', id)
+      : supabase.from('profiles').insert({ ...dados, position: perfis.reduce((m, p) => Math.max(m, p.position + 1), 0) });
+    const { error } = await consulta;
+    if (error) return error.code === '23505' ? 'Já existe um perfil com esse nome.' : 'Não foi possível salvar o perfil: ' + error.message;
+    await carregarPerfis();
+    return null;
+  }
+
+  async function arquivarPerfil(id, arquivar) {
+    const { error } = await supabase.from('profiles').update({ archived_at: arquivar ? new Date().toISOString() : null }).eq('id', id);
+    if (error) { aviso('Não foi possível arquivar o perfil: ' + error.message, true); return false; }
+    await carregarPerfis();
+    return true;
+  }
+
+  async function apagarPerfil(id) {
+    const { error } = await supabase.from('profiles').delete().eq('id', id);
+    if (error) { aviso('Não foi possível apagar o perfil: ' + error.message, true); return false; }
+    await carregarPerfis();
+    return true;
+  }
+
+  async function contarCartoesDoPerfil(id) {
+    const { count, error } = await supabase.from('cards').select('id', { count: 'exact', head: true }).eq('profile_id', id);
+    return error ? null : count;
+  }
+
+  // ---------- opções do perfil ----------
+  let perfilEditado = null;
+
+  function abrirDialogoPerfil(id) {
+    perfilEditado = id ? perfilPorId(id) : null;
+    const p = perfilEditado ?? { name: '', language: '', new_per_day: 20, reviews_per_day: 200, desired_retention: 0.9,
+      learning_steps: ['1m', '10m'], relearning_steps: ['10m'], maximum_interval: 36500 };
+    $('#titulo-perfil').textContent = perfilEditado ? 'Opções do perfil' : 'Novo perfil';
+    $('#perfil-nome').value = p.name;
+    $('#perfil-idioma').value = p.language ?? '';
+    $('#perfil-novos').value = p.new_per_day;
+    $('#perfil-revisoes').value = p.reviews_per_day;
+    $('#perfil-retencao').value = Math.round(Number(p.desired_retention) * 100);
+    $('#perfil-intervalo').value = p.maximum_interval;
+    $('#perfil-passos').value = p.learning_steps.join(' ');
+    $('#perfil-repassos').value = p.relearning_steps.join(' ');
+    $('#arquivar-perfil').hidden = !perfilEditado;
+    $('#arquivar-perfil').textContent = perfilEditado?.archived_at ? 'Desarquivar' : 'Arquivar';
+    $('#apagar-perfil').hidden = !perfilEditado;
+    restaurarBotao($('#apagar-perfil'));
+    mostrarErroDialogo('#erro-perfil', null);
+    $('#dialogo-perfil').showModal();
+    $('#perfil-nome').focus();
+  }
+
+  const inteiroEntre = (v, min, max) => /^\d+$/.test(String(v).trim()) && Number(v) >= min && Number(v) <= max;
+
+  // Lê e valida o formulário: devolve { dados } ou { erro }
+  function lerFormularioPerfil() {
+    const name = $('#perfil-nome').value.trim();
+    const language = $('#perfil-idioma').value.trim();
+    const passos = lerPassos($('#perfil-passos').value);
+    const repassos = lerPassos($('#perfil-repassos').value);
+    if (!name) return { erro: 'Dê um nome ao perfil.' };
+    if (language && !/^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(language)) return { erro: 'Idioma no formato en-US (ou deixe vazio).' };
+    if (!inteiroEntre($('#perfil-novos').value, 0, 9999)) return { erro: 'Novos por dia deve ficar entre 0 e 9999.' };
+    if (!inteiroEntre($('#perfil-revisoes').value, 0, 9999)) return { erro: 'Revisões por dia deve ficar entre 0 e 9999.' };
+    if (!inteiroEntre($('#perfil-retencao').value, 70, 99)) return { erro: 'Retenção deve ficar entre 70% e 99%.' };
+    if (!inteiroEntre($('#perfil-intervalo').value, 1, 36500)) return { erro: 'Intervalo máximo deve ficar entre 1 e 36500 dias.' };
+    if (!passos || !repassos) return { erro: 'Passos no formato 1m 10m 1h 1d.' };
+    return { dados: {
+      name, language: language || null,
+      new_per_day: Number($('#perfil-novos').value), reviews_per_day: Number($('#perfil-revisoes').value),
+      desired_retention: Number($('#perfil-retencao').value) / 100, maximum_interval: Number($('#perfil-intervalo').value),
+      learning_steps: passos, relearning_steps: repassos,
+    } };
+  }
+
+  $('#salvar-perfil').addEventListener('click', async () => {
+    const { dados, erro } = lerFormularioPerfil();
+    if (erro) return mostrarErroDialogo('#erro-perfil', erro);
+    const botao = $('#salvar-perfil');
+    botao.disabled = true;
+    const falha = await salvarPerfil(dados, perfilEditado?.id);
+    botao.disabled = false;
+    if (falha) return mostrarErroDialogo('#erro-perfil', falha);
+    $('#dialogo-perfil').close();
+    aviso(perfilEditado ? 'Perfil salvo!' : 'Perfil criado!');
+    carregarEstudar();
+  });
+
+  $('#arquivar-perfil').addEventListener('click', async () => {
+    const arquivar = !perfilEditado.archived_at;
+    if (!(await arquivarPerfil(perfilEditado.id, arquivar))) return;
+    $('#dialogo-perfil').close();
+    aviso(arquivar ? 'Perfil arquivado.' : 'Perfil desarquivado.');
+    carregarEstudar();
+  });
+
+  $('#apagar-perfil').addEventListener('click', async () => {
+    const botao = $('#apagar-perfil');
+    if (botao.dataset.confirmando !== '1') {
+      const n = await contarCartoesDoPerfil(perfilEditado.id);
+      confirmarNoSegundoToque(botao, n === null ? 'Toque de novo para apagar' : `Apagar ${plural(n, 'cartão', 'cartões')}?`);
+      return;
+    }
+    confirmarNoSegundoToque(botao);
+    if (!(await apagarPerfil(perfilEditado.id))) return;
+    $('#dialogo-perfil').close();
+    aviso('Perfil apagado.');
+    carregarEstudar();
+  });
+
+  // ---------- agendador (FSRS) ----------
+  // Única porta para a ts-fsrs. O estado do cartão vai ao banco como JSON (datas em ISO).
+  const paraJson = (obj) => JSON.parse(JSON.stringify(obj));
+  const DATA_ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
+  const deJson = (obj) => Object.fromEntries(Object.entries(obj ?? {}).map(([k, v]) =>
+    [k, typeof v === 'string' && DATA_ISO.test(v) ? new Date(v) : v]));
+  // Colunas de cards copiadas do estado da ts-fsrs (nomes da v6: dueAt, lastReviewAt)
+  const camposDoFsrs = (f) => ({ state: f.state, due: f.dueAt, reps: f.reps, lapses: f.lapses, last_review: f.lastReviewAt ?? null });
+
+  let agendadorPadrao = null;
+  const agendadores = new Map();
+
+  async function cartaoNovoFsrs(agora) {
+    agendadorPadrao ??= await DefaultScheduler({ version: 'FSRS-6' });
+    return paraJson(agendadorPadrao.newCard({ now: agora }));
+  }
+
+  async function criarAgendador(perfil) {
+    const opcoes = {
+      version: 'FSRS-6',
+      desiredRetention: Number(perfil.desired_retention),
+      learningSteps: perfil.learning_steps,
+      relearningSteps: perfil.relearning_steps,
+      maximumInterval: perfil.maximum_interval,
+      enableShortTerm: true,
+      enableFuzz: true,
+    };
+    const chave = JSON.stringify(opcoes);
+    if (agendadores.has(chave)) return agendadores.get(chave);
+    const s = await DefaultScheduler(opcoes);
+    const agendador = {
+      prever(fsrs, agora) {
+        const r = {};
+        for (const { grade, card, revlog } of s.preview({ card: deJson(fsrs), now: agora })) {
+          r[grade] = { fsrs: paraJson(card), revlog: paraJson(revlog) };
+        }
+        return r;
+      },
+      revisar(fsrs, nota, agora) {
+        const { card, revlog } = s.review({ card: deJson(fsrs), grade: nota, now: agora });
+        return { fsrs: paraJson(card), revlog: paraJson(revlog) };
+      },
+    };
+    agendadores.set(chave, agendador);
+    return agendador;
+  }
+
+  // ---------- cartões (banco) ----------
+  let todosCartoes = [];   // { card, note } de todos os perfis
+  let cartoesCarregados = false;
+  const SELECT_CARTAO = 'id, note_id, profile_id, state, due, reps, lapses, last_review, suspended, new_order, fsrs, notes!inner(id, profile_id, front, back, tags)';
+  const paraItem = (linha) => { const { notes, ...card } = linha; return { card, note: notes }; };
+
+  async function criarNotas(perfilId, itens) {
+    const agora = new Date();
+    const base = Date.now() * 1000;
+    let criados = 0;
+    for (let i = 0; i < itens.length; i += 500) {
+      const lote = [];
+      for (const [j, it] of itens.slice(i, i + 500).entries()) {
+        const fsrs = await cartaoNovoFsrs(agora);
+        lote.push({ front: it.front, back: it.back, front_key: chaveFrente(it.front), tags: it.tags ?? [],
+          new_order: base + i + j, fsrs, due: fsrs.dueAt ?? agora.toISOString() });
+      }
+      const { data, error } = await supabase.rpc('create_notes', { p_profile_id: perfilId, p_notes: lote });
+      if (error) throw Object.assign(new Error(error.message), { criados });
+      criados += data;
+    }
+    return criados;
+  }
+
+  async function existeFrente(perfilId, chave, excetoNotaId) {
+    let q = supabase.from('notes').select('id').eq('profile_id', perfilId).eq('front_key', chave).limit(1);
+    if (excetoNotaId) q = q.neq('id', excetoNotaId);
+    const { data, error } = await q;
+    return !error && data.length > 0;
+  }
+
+  async function salvarNota(notaId, dados) {
+    const { error } = await supabase.from('notes').update({ ...dados, front_key: chaveFrente(dados.front) }).eq('id', notaId);
+    return error ? 'Não foi possível salvar o cartão: ' + error.message : null;
+  }
+
+  async function suspenderCartao(cartaoId, suspenso) {
+    const { error } = await supabase.from('cards').update({ suspended: suspenso }).eq('id', cartaoId);
+    if (error) { aviso('Não foi possível ' + (suspenso ? 'suspender' : 'reativar') + ' o cartão: ' + error.message, true); return false; }
+    const item = todosCartoes.find((i) => i.card.id === cartaoId);
+    if (item) item.card.suspended = suspenso;
+    return true;
+  }
+
+  async function apagarNota(notaId) {
+    const { error } = await supabase.from('notes').delete().eq('id', notaId);
+    if (error) { aviso('Não foi possível apagar o cartão: ' + error.message, true); return false; }
+    todosCartoes = todosCartoes.filter((i) => i.note.id !== notaId);
+    return true;
+  }
+
+  // ---------- editor de cartão ----------
+  let editando = null;   // { item, aoSalvar } ou { item: null, aoSalvar }
+
+  function opcoesPerfis(selecionado) {
+    return perfisAtivos().map((p) => `<option value="${esc(p.id)}" ${p.id === selecionado ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+  }
+
+  function abrirEditor(item, aoSalvar, perfilPadrao) {
+    if (!perfisAtivos().length) return aviso('Crie um perfil antes de adicionar cartões.', true);
+    editando = { item, aoSalvar };
+    const n = item?.note;
+    $('#titulo-cartao').textContent = item ? 'Editar cartão' : 'Novo cartão';
+    $('#cartao-perfil').innerHTML = opcoesPerfis(n?.profile_id || perfilPadrao || filtroCartoes.perfil || perfisAtivos()[0].id);
+    if (!$('#cartao-perfil').value) $('#cartao-perfil').selectedIndex = 0;
+    $('#cartao-frente').value = n?.front ?? '';
+    $('#cartao-verso').value = n?.back ?? '';
+    $('#cartao-tags').value = (n?.tags ?? []).join(' ');
+    $('#suspender-cartao').hidden = !item;
+    $('#suspender-cartao').textContent = item?.card.suspended ? 'Reativar' : 'Suspender';
+    $('#apagar-cartao').hidden = !item;
+    restaurarBotao($('#apagar-cartao'));
+    $('#duplicado-cartao').hidden = true;
+    mostrarErroDialogo('#erro-cartao', null);
+    $('#dialogo-cartao').showModal();
+    $('#cartao-frente').focus();
+  }
+
+  async function verificarDuplicado() {
+    const frente = $('#cartao-frente').value;
+    const chave = chaveFrente(frente);
+    $('#duplicado-cartao').hidden = !chave || !(await existeFrente($('#cartao-perfil').value, chave, editando?.item?.note.id));
+  }
+  $('#cartao-frente').addEventListener('blur', verificarDuplicado);
+  $('#cartao-perfil').addEventListener('change', verificarDuplicado);
+
+  $('#salvar-cartao').addEventListener('click', async () => {
+    const dados = {
+      profile_id: $('#cartao-perfil').value,
+      front: $('#cartao-frente').value.trim(),
+      back: $('#cartao-verso').value.trim(),
+      tags: lerTags($('#cartao-tags').value),
+    };
+    if (!dados.front || !dados.back) return mostrarErroDialogo('#erro-cartao', 'Preencha a frente e o verso.');
+    const botao = $('#salvar-cartao');
+    botao.disabled = true;
+    let falha = null;
+    if (editando.item) {
+      falha = await salvarNota(editando.item.note.id, dados);
+      if (!falha) {
+        Object.assign(editando.item.note, dados);
+        editando.item.card.profile_id = dados.profile_id;
+      }
+    } else {
+      try { await criarNotas(dados.profile_id, [dados]); } catch (e) { falha = 'Não foi possível criar o cartão: ' + e.message; }
+    }
+    botao.disabled = false;
+    if (falha) return mostrarErroDialogo('#erro-cartao', falha);
+    const { item, aoSalvar } = editando;
+    $('#dialogo-cartao').close();
+    aviso(item ? 'Cartão salvo!' : 'Cartão criado!');
+    if (!item) cartoesCarregados = false;
+    aoSalvar?.(item);
+  });
+
+  $('#suspender-cartao').addEventListener('click', async () => {
+    const { item, aoSalvar } = editando;
+    const suspenso = !item.card.suspended;
+    if (!(await suspenderCartao(item.card.id, suspenso))) return;
+    item.card.suspended = suspenso;
+    $('#dialogo-cartao').close();
+    aviso(item.card.suspended ? 'Cartão suspenso.' : 'Cartão reativado.');
+    aoSalvar?.(item);
+  });
+
+  $('#apagar-cartao').addEventListener('click', async () => {
+    const botao = $('#apagar-cartao');
+    if (!confirmarNoSegundoToque(botao, 'Toque de novo para apagar')) return;
+    const { item, aoSalvar } = editando;
+    if (!(await apagarNota(item.note.id))) return;
+    item.apagado = true;
+    $('#dialogo-cartao').close();
+    aviso('Cartão apagado.');
+    aoSalvar?.(item);
+  });
+
+  // ---------- cartões (lista) ----------
+  let filtroCartoes = { busca: '', perfil: '', tag: '', estado: '' };
+  const LIMITE_LISTA = 200;
+
+  async function carregarCartoes() {
+    const ids = perfisAtivos().map((p) => p.id);
+    if (!ids.length) { todosCartoes = []; cartoesCarregados = true; return desenharCartoes(); }
+    if (!cartoesCarregados) $('#lista-cartoes').innerHTML = '<p class="vazio">Carregando…</p>';
+    const { data, error } = await buscarTudo(() =>
+      supabase.from('cards').select(SELECT_CARTAO).in('profile_id', ids).order('new_order'));
+    if (error) return aviso('Não foi possível ler os cartões: ' + error.message, true);
+    todosCartoes = data.map(paraItem);
+    cartoesCarregados = true;
+    desenharCartoes();
+  }
+
+  const nomeEstado = (c) => c.suspended ? 'suspenso' : ['novo', 'aprendendo', 'revisão', 'reaprendendo'][c.state] ?? '';
+
+  function passaNoFiltro({ card, note }) {
+    const f = filtroCartoes;
+    if (f.perfil && card.profile_id !== f.perfil) return false;
+    if (f.tag && !note.tags.includes(f.tag)) return false;
+    if (f.estado === 'novo' && (card.state !== 0 || card.suspended)) return false;
+    if (f.estado === 'aprendendo' && (![1, 3].includes(card.state) || card.suspended)) return false;
+    if (f.estado === 'revisao' && (card.state !== 2 || card.suspended)) return false;
+    if (f.estado === 'suspenso' && !card.suspended) return false;
+    if (f.estado === 'muitos-erros' && card.lapses < 8) return false;
+    if (f.busca && !normalizar(note.front + '\n' + note.back).includes(normalizar(f.busca.trim()))) return false;
+    return true;
+  }
+
+  function desenharFiltrosCartoes() {
+    const ativos = perfisAtivos();
+    if (filtroCartoes.perfil && !ativos.some((p) => p.id === filtroCartoes.perfil)) filtroCartoes.perfil = '';
+    $('#filtro-perfil').innerHTML = `<option value="">Todos os perfis</option>` +
+      ativos.map((p) => `<option value="${esc(p.id)}" ${p.id === filtroCartoes.perfil ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+    const tags = [...new Set(todosCartoes.filter((i) => !filtroCartoes.perfil || i.card.profile_id === filtroCartoes.perfil)
+      .flatMap((i) => i.note.tags))].sort();
+    if (filtroCartoes.tag && !tags.includes(filtroCartoes.tag)) filtroCartoes.tag = '';
+    $('#filtro-tag').innerHTML = `<option value="">Todas as tags</option>` +
+      tags.map((t) => `<option value="${esc(t)}" ${t === filtroCartoes.tag ? 'selected' : ''}>${esc(t)}</option>`).join('');
+  }
+
+  function desenharCartoes() {
+    desenharFiltrosCartoes();
+    const lista = todosCartoes.filter(passaNoFiltro);
+    if (!perfisAtivos().length) {
+      $('#lista-cartoes').innerHTML = '<p class="vazio">Crie um perfil na aba Estudar para começar.</p>';
+      return;
+    }
+    if (!lista.length) {
+      $('#lista-cartoes').innerHTML = `<p class="vazio">${todosCartoes.length ? 'Nenhum cartão com esses filtros.' : 'Nenhum cartão ainda. Adicione ou importe.'}</p>`;
+      return;
+    }
+    const mostrar = lista.slice(0, LIMITE_LISTA);
+    const nomes = new Map(perfis.map((p) => [p.id, p.name]));
+    $('#lista-cartoes').innerHTML = `
+      <p class="dica" style="margin: 0 4px 8px">${lista.length > LIMITE_LISTA ? `Mostrando ${LIMITE_LISTA} de ${lista.length}. Refine a busca.` : plural(lista.length, 'cartão', 'cartões')}</p>
+      <ul class="lista-cartoes cartao">${mostrar.map(({ card, note }) => `
+        <li><button class="linha-cartao" type="button" data-cartao="${esc(card.id)}">
+          <span class="frente">${esc(textoPuro(note.front))}</span>
+          <span class="meta"><span class="marca-estado ${card.suspended ? 'suspenso' : ''}">${esc(nomeEstado(card))}</span>
+            · ${esc(nomes.get(card.profile_id) ?? '')}${note.tags.length ? ' · ' + esc(note.tags.join(' ')) : ''}${card.lapses >= 8 ? ' · muitos erros' : ''}</span>
+        </button></li>`).join('')}</ul>`;
+  }
+
+  $('#lista-cartoes').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-cartao]');
+    if (!b) return;
+    const item = todosCartoes.find((i) => i.card.id === b.dataset.cartao);
+    if (item) abrirEditor(item, () => desenharCartoes());
+  });
+  $('#novo-cartao').addEventListener('click', () => abrirEditor(null, () => carregarCartoes()));
+  let timerBusca;
+  $('#busca-cartoes').addEventListener('input', (e) => {
+    clearTimeout(timerBusca);
+    timerBusca = setTimeout(() => { filtroCartoes.busca = e.target.value; desenharCartoes(); }, 150);
+  });
+  $('#filtro-perfil').addEventListener('change', (e) => { filtroCartoes.perfil = e.target.value; desenharCartoes(); });
+  $('#filtro-tag').addEventListener('change', (e) => { filtroCartoes.tag = e.target.value; desenharCartoes(); });
+  $('#filtro-estado').addEventListener('change', (e) => { filtroCartoes.estado = e.target.value; desenharCartoes(); });
+
+  // ---------- fila (banco) ----------
+  // Respostas do perfil hoje (dia de estudo): novos introduzidos e revisões feitas. Valem para o perfil inteiro.
+  async function usoDoDia(perfilId) {
+    const inicio = inicioDoDia(new Date(), horaVirada()).toISOString();
+    const contar = (estado) => supabase.from('reviews').select('id', { count: 'exact', head: true })
+      .eq('profile_id', perfilId).eq('state_before', estado).gte('reviewed_at', inicio);
+    const [novos, revisoes] = await Promise.all([contar(0), contar(2)]);
+    if (novos.error || revisoes.error) throw new Error((novos.error ?? revisoes.error).message);
+    return { novos: novos.count, revisoes: revisoes.count };
+  }
+
+  // Monta a fila do dia: passos curtos que vencem hoje, revisões e novos dentro dos limites do perfil
+  async function montarFila(perfilId, tag) {
+    const perfil = perfilPorId(perfilId);
+    const fim = fimDoDia(new Date(), horaVirada()).toISOString();
+    const uso = await usoDoDia(perfilId);
+    const restamNovos = Math.max(0, perfil.new_per_day - uso.novos);
+    const restamRevisoes = Math.max(0, perfil.reviews_per_day - uso.revisoes);
+    const base = () => {
+      let q = supabase.from('cards').select(SELECT_CARTAO).eq('profile_id', perfilId).eq('suspended', false);
+      if (tag) q = q.contains('notes.tags', [tag]);
+      return q;
+    };
+    const vazio = { data: [], error: null };
+    const [aprendendo, revisoes, novos] = await Promise.all([
+      base().in('state', [1, 3]).lt('due', fim).order('due'),
+      restamRevisoes ? base().eq('state', 2).lt('due', fim).order('due').limit(restamRevisoes) : vazio,
+      restamNovos ? base().eq('state', 0).order('new_order').limit(restamNovos) : vazio,
+    ]);
+    const erro = aprendendo.error ?? revisoes.error ?? novos.error;
+    if (erro) throw new Error(erro.message);
+    return [...aprendendo.data, ...revisoes.data, ...novos.data].map(paraItem);
+  }
+
+  const contarFila = (fila) => ({
+    novos: fila.filter((i) => i.card.state === 0).length,
+    aprendendo: fila.filter((i) => i.card.state === 1 || i.card.state === 3).length,
+    revisar: fila.filter((i) => i.card.state === 2).length,
+  });
+
+  async function contagensDoPerfil(perfilId, tag) {
+    return contarFila(await montarFila(perfilId, tag));
+  }
+
+  async function tagsDoPerfil(perfilId) {
+    const { data, error } = await buscarTudo(() => supabase.from('notes').select('tags').eq('profile_id', perfilId).order('id'));
+    if (error) return [];
+    return [...new Set(data.flatMap((n) => n.tags))].sort();
+  }
+
+  // ---------- estudar (início) ----------
+  let contagens = new Map();       // perfilId -> { novos, aprendendo, revisar } | 'erro'
+  let tagsPorPerfil = new Map();   // perfilId -> string[]
+  let tagEscolhida = new Map();    // perfilId -> tag ('' = todas)
+  let carregandoEstudar = 0;
+
+  async function carregarEstudar() {
+    const vez = ++carregandoEstudar;
+    desenharEstudar();
+    await Promise.all(perfisAtivos().map(async (p) => {
+      const [c, tags] = await Promise.all([
+        contagensDoPerfil(p.id, tagEscolhida.get(p.id) || null).catch(() => 'erro'),
+        tagsDoPerfil(p.id),
+      ]);
+      if (vez !== carregandoEstudar) return;
+      contagens.set(p.id, c);
+      tagsPorPerfil.set(p.id, tags);
+      if (tagEscolhida.get(p.id) && !tags.includes(tagEscolhida.get(p.id))) tagEscolhida.delete(p.id);
+    }));
+    if (vez === carregandoEstudar && !sessao) desenharEstudar();
+  }
+
+  function blocoContagem(n, rotulo) {
+    const valor = n === undefined ? '–' : n;
+    return `<div class="contagem ${n === 0 ? 'zero' : ''}"><b>${valor}</b><span>${rotulo}</span></div>`;
+  }
+
+  function desenharEstudar() {
+    const ativos = perfisAtivos();
+    const arquivados = perfis.filter((p) => p.archived_at);
+    if (!ativos.length && !arquivados.length) {
+      $('#estudar-corpo').innerHTML = `<div class="vazio cartao">
+          <p>Crie seu primeiro perfil, por exemplo "Inglês" ou "Programação".</p>
+          <button class="botao primario" type="button" data-novo-perfil>Criar perfil</button>
+        </div>`;
+      return;
+    }
+    const cards = ativos.map((p) => {
+      const c = contagens.get(p.id);
+      const ok = c && c !== 'erro';
+      const total = ok ? c.novos + c.aprendendo + c.revisar : null;
+      const tags = tagsPorPerfil.get(p.id) ?? [];
+      const tag = tagEscolhida.get(p.id) ?? '';
+      let acao;
+      if (c === 'erro') acao = `<p class="dica">Não foi possível ler os números deste perfil.</p>`;
+      else if (!ok) acao = `<button class="botao largo" type="button" disabled>Carregando…</button>`;
+      else if (total > 0) acao = `<button class="botao primario grande" type="button" data-estudar="${esc(p.id)}">Estudar</button>`;
+      else acao = `<div class="em-dia">${ICONE.check} ${tag ? 'Nada para hoje nesta tag' : 'Em dia'}</div>`;
+      return `<article class="perfil-card cartao">
+          <div class="perfil-cabeca">
+            <h2>${esc(p.name)}</h2>
+            <button class="icone" type="button" data-opcoes-perfil="${esc(p.id)}" aria-label="Opções do perfil ${esc(p.name)}">${ICONE.ajustes}</button>
+          </div>
+          <div class="contagens">
+            ${blocoContagem(ok ? c.novos : undefined, 'novos')}
+            ${blocoContagem(ok ? c.aprendendo : undefined, 'aprendendo')}
+            ${blocoContagem(ok ? c.revisar : undefined, 'a revisar')}
+          </div>
+          <div class="perfil-acoes">
+            ${tags.length ? `<select data-tag-perfil="${esc(p.id)}" aria-label="Estudar por tag">
+                <option value="">Todas as tags</option>
+                ${tags.map((t) => `<option value="${esc(t)}" ${t === tag ? 'selected' : ''}>${esc(t)}</option>`).join('')}
+              </select>` : ''}
+            ${acao}
+          </div>
+        </article>`;
+    }).join('');
+    $('#estudar-corpo').innerHTML = `
+      <div class="lista-perfis">${cards}</div>
+      <button class="botao largo" type="button" data-novo-perfil style="margin-top: 16px">Novo perfil</button>
+      ${arquivados.length ? `<details class="arquivados">
+          <summary class="sobretitulo">Arquivados (${arquivados.length})</summary>
+          <ul class="lista-simples cartao">${arquivados.map((p) => `<li><span>${esc(p.name)}</span>
+            <button class="icone" type="button" data-opcoes-perfil="${esc(p.id)}" aria-label="Opções do perfil ${esc(p.name)}">${ICONE.ajustes}</button></li>`).join('')}</ul>
+        </details>` : ''}`;
+  }
+
+  $('#estudar-corpo').addEventListener('click', (e) => {
+    if (e.target.closest('[data-novo-perfil]')) return abrirDialogoPerfil();
+    const opcoes = e.target.closest('[data-opcoes-perfil]');
+    if (opcoes) return abrirDialogoPerfil(opcoes.dataset.opcoesPerfil);
+    const estudar = e.target.closest('[data-estudar]');
+    if (estudar) iniciarSessao(estudar.dataset.estudar, tagEscolhida.get(estudar.dataset.estudar) || null);
+  });
+  $('#estudar-corpo').addEventListener('change', async (e) => {
+    const sel = e.target.closest('[data-tag-perfil]');
+    if (!sel) return;
+    const id = sel.dataset.tagPerfil;
+    tagEscolhida.set(id, sel.value);
+    contagens.delete(id);
+    desenharEstudar();
+    const c = await contagensDoPerfil(id, sel.value || null).catch(() => 'erro');
+    if (tagEscolhida.get(id) !== sel.value) return;
+    contagens.set(id, c);
+    if (!sessao) desenharEstudar();
+  });
+
+  // ---------- sessão de estudo ----------
+  // sessao: { perfil, tag, agendador, fila, atual, revelado, reveladoEm, mostrouEm, previa, ultimaResposta, estudados, seq }
+  let sessao = null;
+  const ADIANTAR_MS = 20 * 60000;   // como o Anki: passo curto que vence em até 20 min aparece antes
+
+  async function iniciarSessao(perfilId, tag) {
+    const perfil = perfilPorId(perfilId);
+    if (!perfil) return;
+    let fila, agendador;
+    try {
+      [fila, agendador] = await Promise.all([montarFila(perfilId, tag), criarAgendador(perfil)]);
+    } catch (e) {
+      return aviso('Não foi possível abrir o estudo: ' + e.message, true);
+    }
+    sessao = { perfil, tag, agendador, fila, atual: null, revelado: false, ultimaResposta: null, estudados: 0, seq: 0, pendentes: new Set() };
+    $('#estudar-inicio').hidden = true;
+    $('#estudar-sessao').hidden = false;
+    window.scrollTo(0, 0);
+    lembrarPerfil(perfilId);
+    avancar();
+  }
+
+  // Escolhe o próximo item: passo curto vencido, depois revisão, depois novo, depois passo curto que vence em até 20 min
+  // Cartões com resposta ainda indo para o banco (pendentes) não são mostrados de novo até ela voltar
+  function proximoItem(todos, agora = Date.now(), pendentes = new Set()) {
+    const fila = todos.filter((i) => !pendentes.has(i.card.id));
+    const curto = (i) => i.card.state === 1 || i.card.state === 3;
+    const porDue = (a, b) => new Date(a.card.due) - new Date(b.card.due);
+    const vencidos = fila.filter((i) => curto(i) && new Date(i.card.due) <= agora).sort(porDue);
+    if (vencidos.length) return vencidos[0];
+    const revisao = fila.filter((i) => i.card.state === 2).sort(porDue)[0];
+    if (revisao) return revisao;
+    const novo = fila.filter((i) => i.card.state === 0).sort((a, b) => a.card.new_order - b.card.new_order)[0];
+    if (novo) return novo;
+    const proximo = fila.filter(curto).sort(porDue)[0];
+    return proximo && new Date(proximo.card.due) - agora <= ADIANTAR_MS ? proximo : null;
+  }
+
+  function avancar() {
+    const s = sessao;
+    const item = proximoItem(s.fila, Date.now(), s.pendentes);
+    if (item) s.fila.splice(s.fila.indexOf(item), 1);
+    s.atual = item;
+    s.revelado = false;
+    s.mostrouEm = Date.now();
+    desenharSessao();
+  }
+
+  function mostrarResposta() {
+    const s = sessao;
+    if (!s?.atual || s.revelado || Date.now() - s.mostrouEm < 300) return;   // evita toque duplo vindo da resposta anterior
+    s.revelado = true;
+    s.reveladoEm = Date.now();
+    s.previaEm = new Date();
+    s.previa = s.agendador.prever(s.atual.card.fsrs, s.previaEm);
+    desenharSessao();
+  }
+
+  const NOTAS = [[1, 'Errei'], [2, 'Difícil'], [3, 'Bom'], [4, 'Fácil']];
+
+  async function responder(nota) {
+    const s = sessao;
+    if (!s?.atual || !s.revelado || Date.now() - s.reveladoEm < 300) return;   // evita toque duplo
+    const item = s.atual;
+    const agora = new Date();
+    let resultado;
+    try { resultado = s.agendador.revisar(item.card.fsrs, nota, agora); } catch (e) { return aviso('Não foi possível calcular o próximo intervalo: ' + e.message, true); }
+    const campos = camposDoFsrs(resultado.fsrs);
+    const novo = { card: { ...item.card, fsrs: resultado.fsrs, ...campos }, note: item.note };
+    const voltaHoje = (campos.state === 1 || campos.state === 3) && new Date(campos.due) < fimDoDia(agora, horaVirada());
+    if (voltaHoje) s.fila.push(novo);
+    s.estudados++;
+    const seq = ++s.seq;
+    const mostrouEm = s.mostrouEm;
+    s.ultimaResposta = null;   // o desfazer só vale depois que o banco confirmar
+    s.pendentes.add(item.card.id);
+    avancar();   // a tela muda antes de o banco responder
+    const { data, error } = await supabase.rpc('answer_card', {
+      p_card_id: item.card.id, p_fsrs: resultado.fsrs, p_state: campos.state, p_due: campos.due,
+      p_reps: campos.reps, p_lapses: campos.lapses, p_last_review: campos.last_review,
+      p_rating: nota, p_revlog: resultado.revlog, p_duration_ms: Math.min(agora - mostrouEm, 600000),
+    });
+    if (sessao !== s) return;
+    s.pendentes.delete(item.card.id);
+    if (error) {
+      aviso('Não foi possível salvar a resposta: ' + error.message, true);
+      // tira qualquer cópia do cartão (a nova, que não foi gravada) e devolve o cartão com o estado anterior
+      s.fila = s.fila.filter((i) => i.card.id !== item.card.id);
+      s.estudados--;
+      if (s.atual && s.atual.card.id !== item.card.id) s.fila.push(s.atual);
+      s.atual = item;
+      s.revelado = false;
+      s.mostrouEm = Date.now();
+      desenharSessao();
+      return;
+    }
+    if (seq === s.seq) {
+      s.ultimaResposta = { reviewId: data, item, novo };
+      const botao = $('[data-sessao="desfazer"]');
+      if (botao) botao.disabled = false;
+    }
+    if (!s.atual) avancar();   // o cartão que esperava a confirmação pode ser o próximo
+  }
+
+  async function desfazer() {
+    const s = sessao;
+    const u = s?.ultimaResposta;
+    if (s?.pendentes.size) return aviso('Aguarde a última resposta ser salva.', true);
+    if (!u) return aviso('Nada para desfazer.', true);
+    s.ultimaResposta = null;
+    const { error } = await supabase.rpc('undo_review', { p_review_id: u.reviewId });
+    if (sessao !== s) return;
+    if (error) return aviso('Não foi possível desfazer: ' + error.message, true);
+    s.fila = s.fila.filter((i) => i.card.id !== u.item.card.id);
+    if (s.atual && s.atual.card.id !== u.item.card.id) s.fila.push(s.atual);
+    s.estudados = Math.max(0, s.estudados - 1);
+    s.atual = u.item;
+    s.revelado = false;
+    s.mostrouEm = Date.now();
+    desenharSessao();
+    aviso('Resposta desfeita.');
+  }
+
+  async function recarregarFila() {
+    const s = sessao;
+    try {
+      const fila = await montarFila(s.perfil.id, s.tag);
+      if (sessao !== s) return;
+      s.fila = fila.filter((i) => i.card.id !== s.atual?.card.id && !s.pendentes.has(i.card.id))
+        .concat(s.fila.filter((i) => s.pendentes.has(i.card.id)));
+      if (!s.atual) avancar(); else desenharSessao();
+    } catch { /* mantém a fila atual */ }
+  }
+
+  function encerrarSessao() {
+    sessao = null;
+    $('#estudar-sessao').hidden = true;
+    $('#estudar-sessao').innerHTML = '';
+    $('#estudar-inicio').hidden = false;
+    carregarEstudar();
+  }
+
+  async function venceAmanha(perfilId) {
+    const fim = fimDoDia(new Date(), horaVirada());
+    const depois = new Date(fim);
+    depois.setDate(depois.getDate() + 1);
+    const { count, error } = await supabase.from('cards').select('id', { count: 'exact', head: true })
+      .eq('profile_id', perfilId).eq('suspended', false).in('state', [1, 2, 3])
+      .gte('due', fim.toISOString()).lt('due', depois.toISOString());
+    return error ? null : count;
+  }
+
+  function desenharSessao() {
+    const s = sessao;
+    if (!s) return;
+    const c = contarFila(s.atual ? [...s.fila, s.atual] : s.fila);
+    const lang = s.perfil.language ? ` lang="${esc(s.perfil.language)}"` : '';
+    const topo = `<header class="topo-sessao">
+        <button class="icone" type="button" data-sessao="encerrar" aria-label="Encerrar estudo">${ICONE.voltar}</button>
+        <div class="titulo">
+          ${s.tag ? `<span class="sobretitulo">${esc(s.tag)}</span>` : ''}
+          <h1>${esc(s.perfil.name)}</h1>
+        </div>
+        <span class="restantes" aria-label="Restantes: ${c.novos} novos, ${c.aprendendo} aprendendo, ${c.revisar} a revisar">${c.novos} · ${c.aprendendo} · ${c.revisar}</span>
+        <div class="menu-ancora">
+          <button id="botao-menu-sessao" class="icone" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Mais ações">${ICONE.mais}</button>
+          <div id="menu-sessao" class="menu-conta" hidden>
+            <button class="botao" type="button" data-sessao="editar" ${s.atual ? '' : 'disabled'}>Editar cartão</button>
+            <button class="botao" type="button" data-sessao="suspender" ${s.atual ? '' : 'disabled'}>Suspender cartão</button>
+            <button class="botao" type="button" data-sessao="desfazer" ${s.ultimaResposta ? '' : 'disabled'}>Desfazer resposta</button>
+          </div>
+        </div>
+      </header>`;
+
+    if (!s.atual) {
+      const proximo = s.fila.filter((i) => i.card.state === 1 || i.card.state === 3)
+        .sort((a, b) => new Date(a.card.due) - new Date(b.card.due))[0];
+      $('#estudar-sessao').innerHTML = topo + (proximo
+        ? `<div class="fim-sessao cartao">
+            <h2>Volte daqui a pouco</h2>
+            <p class="dica">O próximo cartão em aprendizado vence em ${esc(fmtIntervalo(new Date(), proximo.card.due))}.</p>
+            <button class="botao primario" type="button" data-sessao="continuar">Continuar</button>
+            <button class="botao" type="button" data-sessao="encerrar">Encerrar</button>
+          </div>`
+        : `<div class="fim-sessao cartao">
+            <span class="selo-ok">${ICONE.checkG}</span>
+            <h2>Pronto por hoje</h2>
+            <p>${plural(s.estudados, 'cartão estudado', 'cartões estudados')} nesta sessão.</p>
+            <p id="vence-amanha" class="dica"></p>
+            <button class="botao" type="button" data-sessao="encerrar">Voltar aos perfis</button>
+          </div>`);
+      if (!proximo) venceAmanha(s.perfil.id).then((n) => {
+        if (sessao === s && n !== null && $('#vence-amanha')) $('#vence-amanha').textContent = `Amanhã: ${plural(n, 'cartão vence', 'cartões vencem')}.`;
+      });
+      return;
+    }
+
+    const { card, note } = s.atual;
+    const acoes = s.revelado
+      ? `<div class="respostas">${NOTAS.map(([n, rotulo]) => `
+          <button class="botao resposta ${n === 3 ? 'primario' : ''} ${n === 1 ? 'errei' : ''}" type="button" data-nota="${n}">
+            ${rotulo}<small>${esc(fmtIntervalo(s.previaEm, s.previa[n].fsrs.dueAt))}</small></button>`).join('')}</div>`
+      : `<button class="botao primario grande" type="button" data-sessao="mostrar">Mostrar resposta</button>`;
+    $('#estudar-sessao').innerHTML = topo + `
+      <article class="cartao-estudo cartao ${s.revelado ? 'revelado' : ''}" aria-live="polite">
+        ${card.state === 0 ? '<span class="sobretitulo">Novo</span>' : ''}
+        <div class="frente texto-cartao"${lang}>${markdown(note.front)}</div>
+        ${s.revelado ? `<div class="verso texto-cartao"${lang}>${markdown(note.back)}</div>` : ''}
+      </article>
+      <div class="acoes-estudo">${acoes}</div>`;
+  }
+
+  function fecharMenuSessao() {
+    if (!$('#menu-sessao')) return;
+    $('#menu-sessao').hidden = true;
+    $('#botao-menu-sessao').setAttribute('aria-expanded', 'false');
+  }
+
+  $('#estudar-sessao').addEventListener('click', async (e) => {
+    const s = sessao;
+    if (!s) return;
+    if (e.target.closest('#botao-menu-sessao')) {
+      e.stopPropagation();
+      const abrir = $('#menu-sessao').hidden;
+      $('#menu-sessao').hidden = !abrir;
+      $('#botao-menu-sessao').setAttribute('aria-expanded', String(abrir));
+      return;
+    }
+    const nota = e.target.closest('[data-nota]');
+    if (nota) return responder(Number(nota.dataset.nota));
+    const acao = e.target.closest('[data-sessao]')?.dataset.sessao;
+    if (!acao) return;
+    fecharMenuSessao();
+    if (acao === 'mostrar') mostrarResposta();
+    if (acao === 'encerrar') encerrarSessao();
+    if (acao === 'continuar') avancar();
+    if (acao === 'desfazer') desfazer();
+    if (acao === 'editar' && s.atual) {
+      const item = s.atual;
+      abrirEditor(item, (salvo) => {
+        if (sessao !== s) return;
+        if (salvo.apagado || salvo.card.suspended || salvo.note.profile_id !== s.perfil.id) {
+          if (s.atual === item) avancar();
+        } else desenharSessao();
+      });
+    }
+    if (acao === 'suspender' && s.atual) {
+      const item = s.atual;
+      if (await suspenderCartao(item.card.id, true) && sessao === s && s.atual === item) {
+        aviso('Cartão suspenso.');
+        avancar();
+      }
+    }
+  });
+
+  // Atalhos: espaço/Enter mostra a resposta, 1 a 4 respondem, Ctrl+Z ou z desfaz
+  document.addEventListener('keydown', (e) => {
+    if (!sessao || $('#estudar-sessao').hidden || $('#aba-estudar').hidden || dialogoAberto()) return;
+    if (e.target.closest('input, textarea, select, button, a, summary')) return;
+    if (e.altKey || e.metaKey) return;
+    const tecla = e.key.toLowerCase();
+    if ((tecla === ' ' || tecla === 'enter') && !e.ctrlKey) {
+      e.preventDefault();
+      if (!sessao.revelado) mostrarResposta();
+    } else if (['1', '2', '3', '4'].includes(tecla) && !e.ctrlKey) {
+      responder(Number(tecla));
+    } else if (tecla === 'z') {
+      e.preventDefault();
+      desfazer();
+    }
+  });
+
+  // ---------- importação ----------
+  const SEPARADORES = { tab: '\t', comma: ',', semicolon: ';', pipe: '|', colon: ':', space: ' ' };
+
+  // Formato de texto do Anki: cabeçalhos #chave:valor no topo, coluna 1 = frente, coluna 2 = verso
+  function lerArquivoAnki(texto) {
+    const linhas = String(texto ?? '').replace(/^\uFEFF/, '').replace(/\0/g, '').replace(/\r\n?/g, '\n').split('\n');
+    const cab = { separator: null, html: false, tags: [], tagsColuna: null };
+    let i = 0;
+    for (; i < linhas.length && linhas[i].startsWith('#'); i++) {
+      const m = linhas[i].match(/^#([^:]+):(.*)$/);
+      if (!m) continue;
+      const chave = m[1].trim().toLowerCase();
+      const valor = m[2].trim();
+      if (chave === 'separator') cab.separator = SEPARADORES[valor.toLowerCase()] ?? (valor.length === 1 ? valor : null);
+      else if (chave === 'html') cab.html = valor.toLowerCase() === 'true';
+      else if (chave === 'tags') cab.tags = lerTags(valor);
+      else if (chave === 'tags column') cab.tagsColuna = Number(valor) || null;
+    }
+    const corpo = linhas.slice(i);
+    const primeira = corpo.find((l) => l.trim());
+    const sep = cab.separator ?? (primeira?.includes('\t') ? '\t' : ',');
+    const itens = [];
+    const erros = [];
+    for (const { campos, linha } of separarRegistros(corpo, sep, i + 1)) {
+      if (campos.length === 1 && !campos[0].trim()) continue;   // linha vazia
+      if (campos.length < 2) { erros.push({ linha, motivo: 'Menos de 2 campos' }); continue; }
+      const limpar = (v) => (cab.html ? deHtml(v) : v).trim();
+      const front = limpar(campos[0]);
+      const back = limpar(campos[1]);
+      if (!front || !back) { erros.push({ linha, motivo: 'Frente ou verso vazio' }); continue; }
+      if (front.length > 10000 || back.length > 10000) { erros.push({ linha, motivo: 'Frente ou verso com mais de 10.000 caracteres' }); continue; }
+      const daColuna = cab.tagsColuna ? lerTags(campos[cab.tagsColuna - 1] ?? '') : [];
+      itens.push({ front, back, tags: [...new Set([...cab.tags, ...daColuna])], linha });
+    }
+    return { itens, erros };
+  }
+
+  // Divide em registros respeitando campos entre aspas (que podem ter separador e quebra de linha)
+  function* separarRegistros(linhas, sep, primeiraLinha) {
+    const texto = linhas.join('\n');
+    let campos = [];
+    let campo = '';
+    let entreAspas = false;
+    let linha = primeiraLinha;
+    let inicioRegistro = primeiraLinha;
+    let inicioCampo = true;
+    for (let k = 0; k < texto.length; k++) {
+      const ch = texto[k];
+      if (entreAspas) {
+        if (ch === '"' && texto[k + 1] === '"') { campo += '"'; k++; }
+        else if (ch === '"') entreAspas = false;
+        else { if (ch === '\n') linha++; campo += ch; }
+      } else if (ch === '"' && inicioCampo) { entreAspas = true; inicioCampo = false; }
+      else if (ch === sep) { campos.push(campo); campo = ''; inicioCampo = true; }
+      else if (ch === '\n') {
+        campos.push(campo);
+        yield { campos, linha: inicioRegistro };
+        campos = []; campo = ''; inicioCampo = true;
+        linha++; inicioRegistro = linha;
+      } else { campo += ch; inicioCampo = false; }
+    }
+    campos.push(campo);
+    yield { campos, linha: inicioRegistro };
+  }
+
+  function deHtml(v) {
+    return v.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, '')
+      .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+  }
+
+  let chavesImportacao = new Map();   // perfilId -> Set de front_key já existentes
+  let analiseImportacao = null;       // { perfilId, novos: itens[], duplicados, erros }
+
+  async function chavesDoPerfil(perfilId) {
+    if (chavesImportacao.has(perfilId)) return chavesImportacao.get(perfilId);
+    const { data, error } = await buscarTudo(() => supabase.from('notes').select('front_key').eq('profile_id', perfilId).order('id'));
+    if (error) throw new Error(error.message);
+    const chaves = new Set(data.map((n) => n.front_key));
+    chavesImportacao.set(perfilId, chaves);
+    return chaves;
+  }
+
+  function abrirImportar() {
+    if (!perfisAtivos().length) return aviso('Crie um perfil antes de importar.', true);
+    $('#importar-perfil').innerHTML = opcoesPerfis(filtroCartoes.perfil || perfisAtivos()[0].id);
+    if (!$('#importar-perfil').value) $('#importar-perfil').selectedIndex = 0;
+    $('#importar-arquivo').value = '';
+    $('#importar-texto').value = '';
+    chavesImportacao = new Map();
+    analiseImportacao = null;
+    desenharPreviaImportacao();
+    mostrarErroDialogo('#erro-importar', null);
+    $('#dialogo-importar').showModal();
+  }
+
+  let vezAnalise = 0;
+  async function analisarImportacao() {
+    const vez = ++vezAnalise;
+    const perfilId = $('#importar-perfil').value;
+    const { itens, erros } = lerArquivoAnki($('#importar-texto').value);
+    let existentes;
+    try { existentes = await chavesDoPerfil(perfilId); } catch (e) {
+      return mostrarErroDialogo('#erro-importar', 'Não foi possível ler os cartões do perfil: ' + e.message);
+    }
+    if (vez !== vezAnalise) return;
+    const vistos = new Set(existentes);
+    const novos = [];
+    let duplicados = 0;
+    for (const it of itens) {
+      const chave = chaveFrente(it.front);
+      if (vistos.has(chave)) { duplicados++; continue; }
+      vistos.add(chave);
+      novos.push(it);
+    }
+    analiseImportacao = { perfilId, novos, duplicados, erros };
+    mostrarErroDialogo('#erro-importar', null);
+    desenharPreviaImportacao();
+  }
+
+  function desenharPreviaImportacao() {
+    const a = analiseImportacao;
+    const botao = $('#confirmar-importar');
+    if (!a || (!a.novos.length && !a.duplicados && !a.erros.length)) {
+      $('#previa-importacao').textContent = '';
+      $('#erros-importacao').innerHTML = '';
+      botao.textContent = 'Importar';
+      botao.disabled = true;
+      return;
+    }
+    $('#previa-importacao').innerHTML = `<b>${a.novos.length}</b> ${a.novos.length === 1 ? 'novo' : 'novos'} · <b>${a.duplicados}</b> ${a.duplicados === 1 ? 'duplicado' : 'duplicados'} (pulados) · <b>${a.erros.length}</b> com erro`;
+    $('#erros-importacao').innerHTML = a.erros.slice(0, 50).map((er) => `<li>Linha ${er.linha}: ${esc(er.motivo)}</li>`).join('');
+    botao.textContent = a.novos.length ? `Importar ${plural(a.novos.length, 'cartão', 'cartões')}` : 'Importar';
+    botao.disabled = !a.novos.length;
+  }
+
+  $('#abrir-importar').addEventListener('click', abrirImportar);
+  $('#importar-arquivo').addEventListener('change', async (e) => {
+    const arquivo = e.target.files[0];
+    if (!arquivo) return;
+    $('#importar-texto').value = await arquivo.text();
+    analisarImportacao();
+  });
+  let timerImportar;
+  $('#importar-texto').addEventListener('input', () => { clearTimeout(timerImportar); timerImportar = setTimeout(analisarImportacao, 250); });
+  $('#importar-perfil').addEventListener('change', analisarImportacao);
+  $('#confirmar-importar').addEventListener('click', async () => {
+    const a = analiseImportacao;
+    if (!a?.novos.length) return;
+    const botao = $('#confirmar-importar');
+    botao.disabled = true;
+    try {
+      const n = await criarNotas(a.perfilId, a.novos);
+      $('#dialogo-importar').close();
+      aviso(`${plural(n, 'cartão importado', 'cartões importados')}!`);
+      cartoesCarregados = false;
+      carregarCartoes();
+    } catch (e) {
+      // Os lotes já gravados ficam: refaz a prévia para eles virarem duplicados e não entrarem de novo
+      chavesImportacao = new Map();
+      cartoesCarregados = false;
+      await analisarImportacao();
+      mostrarErroDialogo('#erro-importar', `Não foi possível importar: ${e.message}. ` +
+        (e.criados ? `${plural(e.criados, 'cartão já tinha entrado', 'cartões já tinham entrado')}; a prévia mostra o que falta.` : 'Nenhum cartão entrou.'));
+    }
+  });
+
+  // ---------- progresso ----------
+  // Dias de estudo com pelo menos uma resposta, buscados do mais recente para trás até a sequência quebrar
+  async function diasComResposta() {
+    const dias = new Set();
+    const hojeEstudo = diaDeEstudo(new Date(), horaVirada());
+    for (let pagina = 0; pagina < 30; pagina++) {
+      const { data, error } = await supabase.from('reviews').select('reviewed_at')
+        .order('reviewed_at', { ascending: false }).range(pagina * 1000, pagina * 1000 + 999);
+      if (error) throw new Error(error.message);
+      data.forEach((r) => dias.add(diaDeEstudo(r.reviewed_at, horaVirada())));
+      if (data.length < 1000) break;
+      // Parou de ser útil quando o dia mais antigo da página já está antes do começo da sequência
+      const n = sequencia(dias, hojeEstudo);
+      const inicio = dataDeIso(hojeEstudo);
+      inicio.setDate(inicio.getDate() - n - 1);
+      if (diaDeEstudo(data[data.length - 1].reviewed_at, horaVirada()) < isoLocal(inicio)) break;
+    }
+    return dias;
+  }
+
+  async function carregarProgresso() {
+    const inicio = inicioDoDia(new Date(), horaVirada()).toISOString();
+    try {
+      const contar = (filtro) => filtro(supabase.from('reviews').select('id', { count: 'exact', head: true }).gte('reviewed_at', inicio));
+      const [todas, erradas, dias, cartoes] = await Promise.all([
+        contar((q) => q), contar((q) => q.eq('rating', 1)), diasComResposta(),
+        buscarTudo(() => supabase.from('cards').select('id, profile_id, state, suspended').order('id')),
+      ]);
+      const erro = todas.error ?? erradas.error ?? cartoes.error;
+      if (erro) throw new Error(erro.message);
+      desenharProgresso({ hojeTotal: todas.count, hojeErradas: erradas.count,
+        seguidos: sequencia(dias, diaDeEstudo(new Date(), horaVirada())), cartoes: cartoes.data });
+    } catch (e) {
+      aviso('Não foi possível ler o progresso: ' + e.message, true);
+    }
+  }
+
+  function desenharProgresso({ hojeTotal, hojeErradas, seguidos, cartoes }) {
+    const semErro = hojeTotal ? `${Math.round((hojeTotal - hojeErradas) / hojeTotal * 100)}%` : '–';
+    $('#resumo-progresso').innerHTML = `
+      <div class="stat"><span>Estudados hoje</span><b>${hojeTotal}</b></div>
+      <div class="stat"><span>Sem erro hoje</span><b>${semErro}</b></div>
+      <div class="stat"><span>Sequência</span><b>${plural(seguidos, 'dia', 'dias')}</b></div>
+      <div class="stat"><span>Cartões</span><b>${cartoes.length}</b></div>`;
+    const ativos = perfisAtivos();
+    if (!ativos.length) { $('#lista-progresso').innerHTML = '<p class="vazio">Nenhum perfil ainda.</p>'; return; }
+    $('#lista-progresso').innerHTML = `<ul class="barras-cat cartao">${ativos.map((p) => {
+      const doPerfil = cartoes.filter((c) => c.profile_id === p.id);
+      const ativosP = doPerfil.filter((c) => !c.suspended);
+      const n = (estados) => ativosP.filter((c) => estados.includes(c.state)).length;
+      return `<li><span class="nome">${esc(p.name)}</span>
+        <span class="numeros num-fonte">${n([0])} novos · ${n([1, 3])} aprendendo · ${n([2])} em revisão · ${doPerfil.length - ativosP.length} suspensos</span></li>`;
+    }).join('')}</ul>`;
+  }
+
+  // ---------- autotestes ----------
+  // Rodam só com ?testes na URL: abra o console para ver o resultado
+  function rodarAutotestes() {
+    let ok = 0;
+    let falhas = 0;
+    const igual = (a, b, nome = '') => {
+      if (a === b) ok++; else { falhas++; console.error('autoteste falhou', nome, { recebido: a, esperado: b }); }
+    };
+    const igualJson = (a, b, nome) => igual(JSON.stringify(a), JSON.stringify(b), nome);
+    const d = (s) => new Date(s);   // horário local
+
+    // dia de estudo
+    igual(isoLocal(inicioDoDia(d('2026-12-07T03:50'))), '2026-12-06', 'inicioDoDia 3h50');
+    igual(inicioDoDia(d('2026-12-07T03:50')).getHours(), 4, 'inicioDoDia hora');
+    igual(isoLocal(inicioDoDia(d('2026-12-07T04:00'))), '2026-12-07', 'inicioDoDia 4h');
+    igual(fimDoDia(d('2026-12-07T23:30')) - inicioDoDia(d('2026-12-07T23:30')), 864e5, 'fimDoDia');
+    igual(diaDeEstudo(d('2026-12-07T23:30')), '2026-12-07', 'diaDeEstudo 23h30');
+    igual(diaDeEstudo(d('2026-12-08T02:00')), '2026-12-07', 'diaDeEstudo 2h');
+    // duplicados
+    igual(chaveFrente('  Café   **com** `Leite` '), 'cafe com leite', 'chaveFrente');
+    // markdown
+    igual(markdown('<script>x<\/script>'), '&lt;script&gt;x&lt;/script&gt;', 'md script');   // <\/ para não fechar este <script>
+    igual(markdown('a **b** *c* `<d>`'), 'a <strong>b</strong> <em>c</em> <code>&lt;d&gt;</code>', 'md inline');
+    igual(markdown('```js\nif (a) {\n  b();\n}\n```'), '<pre><code>if (a) {\n  b();\n}</code></pre>', 'md bloco');
+    igual(markdown('```\n**não**\n```'), '<pre><code>**não**</code></pre>', 'md bloco cru');
+    igual(markdown('a\nb'), 'a<br>b', 'md quebra');
+    igual(markdown('crase ` solta'), 'crase ` solta', 'md crase solta');
+    igual(markdown('```\nsem fim'), '```<br>sem fim', 'md sem fim');
+    // intervalos
+    igual(fmtIntervalo(d('2026-12-07T10:00'), d('2026-12-07T10:00:30')), '<1 min', 'int <1');
+    igual(fmtIntervalo(d('2026-12-07T10:00'), d('2026-12-07T10:10')), '10 min', 'int min');
+    igual(fmtIntervalo(d('2026-12-07T10:00'), d('2026-12-07T13:00')), '3 h', 'int h');
+    igual(fmtIntervalo(d('2026-12-07T10:00'), d('2026-12-10T10:00')), '3 d', 'int d');
+    igual(fmtIntervalo(d('2026-12-07T10:00'), d('2027-02-07T10:00')), '2 m', 'int m');
+    igual(fmtIntervalo(d('2026-12-07T10:00'), d('2028-03-07T10:00')), '1,2 a', 'int a');
+    // passos
+    igualJson(lerPassos(' 1m  10m '), ['1m', '10m'], 'passos');
+    igual(lerPassos('1x'), null, 'passos inválidos');
+    igualJson(lerPassos(''), [], 'passos vazios');
+    // importação
+    const a = lerArquivoAnki('#separator:tab\n#html:false\n#tags:english semana-3 rotina\ngrab\tI grab a coffee.\nrun late\tI run late.');
+    igual(a.itens.length, 2, 'imp n'); igualJson(a.itens[0].tags, ['english', 'semana-3', 'rotina'], 'imp tags'); igual(a.itens[1].front, 'run late', 'imp frente');
+    const b = lerArquivoAnki('#separator:Comma\n"a, b","linha 1\nlinha ""2"""\nsó um campo');
+    igual(b.itens[0].front, 'a, b', 'imp aspas'); igual(b.itens[0].back, 'linha 1\nlinha "2"', 'imp quebra'); igual(b.erros[0]?.linha, 4, 'imp linha erro');   // linha física do arquivo (o registro anterior ocupa 2 linhas)
+    const c = lerArquivoAnki('#separator:tab\n#html:true\nx\tum<br>dois &amp; <b>três</b>');
+    igual(c.itens[0].back, 'um\ndois & três', 'imp html');
+    const e = lerArquivoAnki('#separator:tab\n#tags column:3\nx\ty\tA b');
+    igualJson(e.itens[0].tags, ['a', 'b'], 'imp tags column');
+    igual(lerArquivoAnki('x\ty').itens[0].back, 'y', 'imp sem cabeçalho');
+    igual(lerArquivoAnki('#separator:tab\n\n\nx\t').erros[0]?.motivo, 'Frente ou verso vazio', 'imp vazio');
+    igual(lerArquivoAnki('x\t' + 'y'.repeat(10001)).erros[0]?.motivo, 'Frente ou verso com mais de 10.000 caracteres', 'imp longo');
+    igual(lerArquivoAnki('a\0b\tc').itens[0].front, 'ab', 'imp nul');
+    // sequência
+    igual(sequencia(new Set(['2026-12-05', '2026-12-06', '2026-12-07']), '2026-12-07'), 3, 'seq 3');
+    igual(sequencia(new Set(['2026-12-05', '2026-12-06']), '2026-12-07'), 2, 'seq ontem');
+    igual(sequencia(new Set(['2026-12-04', '2026-12-06']), '2026-12-07'), 1, 'seq buraco');
+    igual(sequencia(new Set(['2026-12-05']), '2026-12-07'), 0, 'seq 0');
+
+    console.info(`autotestes: ${ok} ok, ${falhas} falhas`);
+  }
+  if (new URLSearchParams(location.search).has('testes')) rodarAutotestes();
+</script>
+</body>
+</html>

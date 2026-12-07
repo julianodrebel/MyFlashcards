@@ -1,0 +1,8 @@
+# Credenciais OAuth baixadas do Google Cloud — nunca commitar
+client_secret*.json
+
+node_modules
+.wrangler
+
+# Rascunhos do fluxo de trabalho com o Claude (ledger, briefs)
+.superpowers/

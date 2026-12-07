@@ -1,0 +1,15 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "flashcards",
+  "compatibility_date": "2026-12-07",
+  // Site estático: serve os arquivos da raiz, menos o que está no .assetsignore
+  "assets": {
+    "directory": "."
+  },
+  // Domínio próprio (a zona julianodrebel.com.br já está na Cloudflare)
+  "routes": [
+    { "pattern": "flashcards.julianodrebel.com.br", "custom_domain": true }
+  ],
+  // Necessário para `wrangler preview` (deploy dos branches que não são produção)
+  "previews": {}
+}

@@ -1,0 +1,11 @@
+# O diretório de assets é a raiz do repositório: só index.html deve ir para o site
+.git
+.gitignore
+.assetsignore
+.wrangler
+.superpowers
+node_modules
+wrangler.jsonc
+*.md
+docs
+client_secret*.json
